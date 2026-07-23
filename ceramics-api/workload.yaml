@@ -1,0 +1,37 @@
+apiVersion: openchoreo.dev/v1alpha1
+metadata:
+  name: ceramics-api
+
+endpoints:
+  - name: http
+    type: HTTP
+    port: 8080
+    basePath: /
+    visibility:
+      - external
+
+dependencies:
+  resources:
+    - ref: a6-payment-provider
+      envBindings:
+        PAYMENT_PROVIDER_API_KEY: PAYMENT_PROVIDER_API_KEY
+    - ref: a6-email-provider
+      envBindings:
+        EMAIL_FROM_ADDRESS: EMAIL_FROM_ADDRESS
+        EMAIL_PROVIDER_API_KEY: EMAIL_PROVIDER_API_KEY
+    - ref: a6-ceramics-db
+      envBindings:
+        adminPassword: CERAMICS_DB_ADMINPASSWORD
+        adminURL: CERAMICS_DB_ADMINURL
+        database: CERAMICS_DB_DATABASE
+        host: CERAMICS_DB_HOST
+        password: CERAMICS_DB_PASSWORD
+        port: CERAMICS_DB_PORT
+        url: CERAMICS_DB_URL
+        username: CERAMICS_DB_USERNAME
+    - ref: a6-user-auth
+      envBindings:
+        client_id: USER_AUTH_CLIENT_ID
+        issuer: USER_AUTH_ISSUER
+        jwks_url: USER_AUTH_JWKS_URL
+        scopes: USER_AUTH_SCOPES
