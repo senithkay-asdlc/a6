@@ -1,0 +1,446 @@
+openapi: 3.0.3
+info:
+  title: Ceramics API
+  description: Catalog, cart, checkout, order, account, and admin API for the handmade ceramics store.
+  version: 0.1.0
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /products:
+    get:
+      operationId: listProducts
+      summary: List/search/filter products
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+          description: keyword search over name/description
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [newest, price_asc, price_desc] }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+      responses:
+        '200':
+          description: paginated product list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, data]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+    post:
+      operationId: createProduct
+      summary: Create a product (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201':
+          description: product created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { description: validation error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: caller is not an administrator, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /products/{productId}:
+    get:
+      operationId: getProduct
+      summary: Get product detail
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: product detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404': { description: product not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    put:
+      operationId: updateProduct
+      summary: Update a product (admin only)
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '200':
+          description: product updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { description: validation error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: caller is not an administrator, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: product not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      operationId: deleteProduct
+      summary: Remove a product (admin only)
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '204': { description: product removed }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: caller is not an administrator, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: product not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /cart:
+    get:
+      operationId: getCart
+      summary: Get the current shopper's cart (guest session or signed-in customer)
+      responses:
+        '200':
+          description: current cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+  /cart/items:
+    post:
+      operationId: addCartItem
+      summary: Add a product and quantity to the cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CartItemInput' }
+      responses:
+        '200':
+          description: updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        '400': { description: requested quantity exceeds available stock, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: product not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /cart/items/{itemId}:
+    put:
+      operationId: updateCartItem
+      summary: Update a cart item's quantity
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        '400': { description: requested quantity exceeds available stock, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: cart item not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      operationId: removeCartItem
+      summary: Remove an item from the cart
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cart' }
+        '404': { description: cart item not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /checkout:
+    post:
+      operationId: submitCheckout
+      summary: Submit shipping and payment details and place the order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutInput' }
+      responses:
+        '201':
+          description: order placed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { description: empty cart or validation error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '402': { description: payment authorization failed; cart is preserved for retry, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List the signed-in customer's order history
+      responses:
+        '200':
+          description: paginated order list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, data]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Order' }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Get one order's details and status
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: order detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: order not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /admin/orders:
+    get:
+      operationId: listAllOrders
+      summary: List all orders for administration
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [placed, paid, shipped, cancelled] }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+      responses:
+        '200':
+          description: paginated order list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, data]
+                properties:
+                  count: { type: integer }
+                  next: { type: string, nullable: true }
+                  previous: { type: string, nullable: true }
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Order' }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: caller is not an administrator, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /admin/orders/{orderId}/status:
+    put:
+      operationId: updateOrderStatus
+      summary: Update an order's fulfillment status (admin only)
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [placed, paid, shipped, cancelled] }
+      responses:
+        '200':
+          description: order updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { description: invalid status transition, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: caller is not an administrator, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: order not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /account/addresses:
+    get:
+      operationId: listAddresses
+      summary: List the signed-in customer's saved addresses
+      responses:
+        '200':
+          description: address list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Address' }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    post:
+      operationId: createAddress
+      summary: Save a new address for the signed-in customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddressInput' }
+      responses:
+        '201':
+          description: address saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Address' }
+        '400': { description: validation error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { description: missing/invalid credentials, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string }
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema: { type: string }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: integer, description: HTTP or application error code }
+        message: { type: string, description: short human-readable label }
+        description: { type: string, description: detailed explanation }
+        moreInfo: { type: string, description: URI to documentation }
+    Product:
+      type: object
+      required: [id, name, price, category, stockQuantity]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number, format: float }
+        category: { type: string }
+        materials: { type: string }
+        dimensions: { type: string }
+        images: { type: array, items: { type: string } }
+        stockQuantity: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ProductInput:
+      type: object
+      required: [name, price, category, stockQuantity]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        price: { type: number, format: float }
+        category: { type: string }
+        materials: { type: string }
+        dimensions: { type: string }
+        images: { type: array, items: { type: string } }
+        stockQuantity: { type: integer }
+    CartItem:
+      type: object
+      required: [id, productId, quantity, unitPrice, subtotal]
+      properties:
+        id: { type: string }
+        productId: { type: string }
+        productName: { type: string }
+        quantity: { type: integer }
+        unitPrice: { type: number, format: float }
+        subtotal: { type: number, format: float }
+    CartItemInput:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: string }
+        quantity: { type: integer, minimum: 1 }
+    Cart:
+      type: object
+      required: [id, items, subtotal, tax, shippingEstimate, total]
+      properties:
+        id: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/CartItem' } }
+        subtotal: { type: number, format: float }
+        tax: { type: number, format: float }
+        shippingEstimate: { type: number, format: float }
+        total: { type: number, format: float }
+    Address:
+      type: object
+      required: [id, line1, city, region, postalCode, country]
+      properties:
+        id: { type: string }
+        line1: { type: string }
+        line2: { type: string }
+        city: { type: string }
+        region: { type: string }
+        postalCode: { type: string }
+        country: { type: string }
+        isDefault: { type: boolean }
+    AddressInput:
+      type: object
+      required: [line1, city, region, postalCode, country]
+      properties:
+        line1: { type: string }
+        line2: { type: string }
+        city: { type: string }
+        region: { type: string }
+        postalCode: { type: string }
+        country: { type: string }
+        isDefault: { type: boolean }
+    CheckoutInput:
+      type: object
+      required: [shippingAddress, contactEmail, payment]
+      properties:
+        shippingAddress: { $ref: '#/components/schemas/AddressInput' }
+        contactEmail: { type: string, format: email }
+        contactPhone: { type: string }
+        payment:
+          type: object
+          required: [paymentMethodToken]
+          properties:
+            paymentMethodToken: { type: string, description: tokenized payment method from the payment provider }
+    OrderItem:
+      type: object
+      required: [productId, productName, quantity, unitPrice]
+      properties:
+        productId: { type: string }
+        productName: { type: string }
+        quantity: { type: integer }
+        unitPrice: { type: number, format: float }
+    Order:
+      type: object
+      required: [id, items, subtotal, tax, shipping, total, status, createdAt]
+      properties:
+        id: { type: string }
+        customerId: { type: string, nullable: true }
+        items: { type: array, items: { $ref: '#/components/schemas/OrderItem' } }
+        shippingAddress: { $ref: '#/components/schemas/Address' }
+        subtotal: { type: number, format: float }
+        tax: { type: number, format: float }
+        shipping: { type: number, format: float }
+        total: { type: number, format: float }
+        status: { type: string, enum: [placed, paid, shipped, cancelled] }
+        paymentReference: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

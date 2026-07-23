@@ -1,0 +1,16 @@
+{
+  "name": "ceramics-webapp",
+  "type": "web-application",
+  "version": "0.1.0",
+  "language": "TypeScript",
+  "buildpack": "docker",
+  "appPath": "ceramics-webapp",
+  "entrypoint": "deployment/web-application",
+  "exposure": "internet",
+  "dependencies": [
+    { "kind": "component", "name": "ceramics-api", "description": "Calls the catalog, cart, checkout, order-history, and account endpoints." },
+    { "kind": "platform-resource", "name": "user-auth", "resourceType": "thunder-app", "parameters": { "scopes": "openid profile email" }, "description": "Registered-customer sign-in/sign-up via OIDC; guest checkout bypasses sign-in." }
+  ],
+  "description": "Public storefront SPA for the handmade ceramics store: product catalog browsing/search, cart, checkout (guest or signed-in), and registered-customer account/order-history screens. Calls ceramics-api for all data and business logic; renders no admin functionality.",
+  "skillsApplied": ["excalidraw-wireframes", "react-webapp", "thunder-authentication"]
+}

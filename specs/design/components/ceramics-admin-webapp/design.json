@@ -1,0 +1,16 @@
+{
+  "name": "ceramics-admin-webapp",
+  "type": "web-application",
+  "version": "0.1.0",
+  "language": "TypeScript",
+  "buildpack": "docker",
+  "appPath": "ceramics-admin-webapp",
+  "entrypoint": "deployment/web-application",
+  "exposure": "intranet",
+  "dependencies": [
+    { "kind": "component", "name": "ceramics-api", "description": "Calls the admin product-management and order-management endpoints." },
+    { "kind": "platform-resource", "name": "user-auth", "resourceType": "thunder-app", "parameters": { "scopes": "openid profile email" }, "description": "Administrator sign-in via OIDC; ceramics-api authorizes admin-only calls from the caller's role." }
+  ],
+  "description": "Internal administrator portal SPA for the handmade ceramics store: product catalog CRUD and order status management, restricted to users with the administrator role. Calls ceramics-api; renders no shopper-facing catalog/cart/checkout screens.",
+  "skillsApplied": ["excalidraw-wireframes", "react-webapp", "thunder-authentication"]
+}
