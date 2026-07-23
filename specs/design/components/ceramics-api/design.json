@@ -7,19 +7,63 @@
   "appPath": "ceramics-api",
   "entrypoint": "deployment/service",
   "exposure": "internet",
-  "dependencies": [
-    { "kind": "platform-resource", "name": "ceramics-db", "resourceType": "postgres", "parameters": { "size": "small" }, "description": "Stores products, carts, orders, order status events, customer accounts, and saved addresses." },
-    { "kind": "platform-resource", "name": "user-auth", "resourceType": "thunder-app", "parameters": { "scopes": "openid profile email" }, "description": "Shared sign-in for shoppers and administrators; the gateway derives end-user-required auth on this API from this dependency and injects X-User-Id/X-User-Groups." },
-    { "kind": "external", "name": "payment-provider", "description": "SDK-style payment provider used to authorize and capture payment during checkout.",
-      "config": [
-        { "key": "PAYMENT_PROVIDER_API_KEY", "secret": true, "description": "Secret API key for the payment provider SDK." }
-      ] },
-    { "kind": "external", "name": "email-provider", "description": "SDK-style transactional email provider used to send order confirmation emails.",
-      "config": [
-        { "key": "EMAIL_PROVIDER_API_KEY", "secret": true, "description": "Secret API key for the email provider SDK." },
-        { "key": "EMAIL_FROM_ADDRESS", "defaultValue": "orders@ceramics-store.example", "description": "From address used on order confirmation emails." }
-      ] }
-  ],
   "description": "Single Go API service owning the ceramics store's product catalog, cart, checkout/order processing, customer accounts, and admin catalog/order management. Exposes REST endpoints consumed by both ceramics-webapp and ceramics-admin-webapp. Persists all data in its own Postgres database. Does not render any UI and does not issue auth tokens itself (Thunder does).",
-  "skillsApplied": ["openapi-conventions", "go", "api-management", "thunder-authentication"]
+  "dependencies": [
+    {
+      "kind": "platform-resource",
+      "name": "ceramics-db",
+      "description": "Stores products, carts, orders, order status events, customer accounts, and saved addresses.",
+      "resourceType": "postgres",
+      "parameters": {
+        "size": "small"
+      }
+    },
+    {
+      "kind": "platform-resource",
+      "name": "user-auth",
+      "description": "Shared sign-in for shoppers and administrators; the gateway derives end-user-required auth on this API from this dependency and injects X-User-Id/X-User-Groups.",
+      "resourceType": "thunder-app",
+      "parameters": {
+        "scopes": "openid profile email"
+      }
+    },
+    {
+      "kind": "external",
+      "name": "payment-provider",
+      "description": "SDK-style payment provider used to authorize and capture payment during checkout.",
+      "config": [
+        {
+          "key": "PAYMENT_PROVIDER_API_KEY",
+          "secret": true,
+          "description": "Secret API key for the payment provider SDK."
+        }
+      ]
+    },
+    {
+      "kind": "external",
+      "name": "email-provider",
+      "description": "SDK-style transactional email provider used to send order confirmation emails.",
+      "config": [
+        {
+          "key": "EMAIL_PROVIDER_API_KEY",
+          "secret": true,
+          "description": "Secret API key for the email provider SDK."
+        },
+        {
+          "key": "EMAIL_FROM_ADDRESS",
+          "description": "From address used on order confirmation emails.",
+          "defaultValue": "orders@ceramics-store.example"
+        }
+      ]
+    }
+  ],
+  "exposesAPI": {
+    "auth": "end-user-required"
+  },
+  "skillsApplied": [
+    "openapi-conventions",
+    "go",
+    "api-management",
+    "thunder-authentication"
+  ]
 }
