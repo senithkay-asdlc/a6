@@ -115,24 +115,24 @@ checkout.
 ## 7. Data flow
 
 1. **Browse &amp; add to cart**: Shopper opens `ceramics-webapp`, which
- calls `ceramics-api` to list/search products and fetch details, then
- adds a chosen quantity to the cart (validated against stock).
+calls `ceramics-api` to list/search products and fetch details, then
+adds a chosen quantity to the cart (validated against stock).
 2. **Checkout**: Shopper reviews the cart, proceeds to checkout, and
- supplies shipping and payment details. `ceramics-webapp` submits the
- order to `ceramics-api`, which calls `payment-provider` to authorize
- payment.
+supplies shipping and payment details. `ceramics-webapp` submits the
+order to `ceramics-api`, which calls `payment-provider` to authorize
+payment.
 3. **Order confirmation**: On successful authorization, `ceramics-api`
- creates the order, decrements product stock, clears the cart, sends
- a confirmation via `email-provider`, and returns a confirmation with
- order number to `ceramics-webapp`. On failure, the API returns an
- error and the cart is preserved for retry.
+creates the order, decrements product stock, clears the cart, sends
+a confirmation via `email-provider`, and returns a confirmation with
+order number to `ceramics-webapp`. On failure, the API returns an
+error and the cart is preserved for retry.
 4. **Account &amp; history**: A signed-in customer's cart and saved
- addresses persist across sessions; they can view past orders and
- statuses via `ceramics-webapp`.
+addresses persist across sessions; they can view past orders and
+statuses via `ceramics-webapp`.
 5. **Admin management**: A Store Administrator signs in via
- `ceramics-admin-webapp`, manages the product catalog, and updates
- order fulfillment status, all enforced by role checks in
- `ceramics-api`.
+`ceramics-admin-webapp`, manages the product catalog, and updates
+order fulfillment status, all enforced by role checks in
+`ceramics-api`.
 
 # Design — Handmade Ceramics Online Store
 
